@@ -1,0 +1,30 @@
+singleNode: true
+replicas: 1
+opensearchJavaOpts: "-Xms1g -Xmx1g"
+
+persistence:
+  enabled: false
+
+sysctlInit:
+  enabled: true
+
+service:
+  type: NodePort
+  nodePort: 30920
+
+config:
+  opensearch.yml: |
+    cluster.name: rag-demo
+    network.host: 0.0.0.0
+    plugins.security.disabled: true
+
+extraEnvs:
+  - name: DISABLE_INSTALL_DEMO_CONFIG
+    value: "true"
+  - name: DISABLE_SECURITY_PLUGIN
+    value: "true"
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 1500Mi

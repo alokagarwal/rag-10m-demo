@@ -1,0 +1,7 @@
+# Intel Macs: PyTorch stopped publishing macOS x86_64 builds at 2.2.2
+torch==2.2.2
+numpy<2
+transformers>=4.41,<4.58
+sentence-transformers>=3.0,<6
+pyarrow<21          # pyarrow 21+ needs NumPy 2
+pandas<3            # pandas 3 needs NumPy 2 builds

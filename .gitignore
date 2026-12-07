@@ -1,0 +1,16 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Terraform: state and the cluster's credentials stay on your machine
+terraform/.terraform/
+terraform/terraform.tfstate*
+terraform/kubeconfig
+# terraform/.terraform.lock.hcl IS committed: it pins the provider versions
+
+# Local clutter
+.DS_Store
+.env
+.idea/
+.vscode/

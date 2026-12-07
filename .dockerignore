@@ -1,0 +1,6 @@
+.venv
+terraform
+k8s
+evals
+data
+**/__pycache__
