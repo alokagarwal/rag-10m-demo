@@ -14,3 +14,5 @@ terraform/kubeconfig
 .env
 .idea/
 .vscode/
+terraform/.terraform.lock.hcl
+terraform/.terraform.tfstate.lock.info
