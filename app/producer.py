@@ -16,4 +16,5 @@ for path in root.rglob("*.md"):
     }
     r.lpush(QUEUE, json.dumps(job))
     count += 1
+    print(f"queued {job['doc_id']:<32} groups={group:<10} {len(job['text']):,} chars")
 print(f"queued {count} documents")

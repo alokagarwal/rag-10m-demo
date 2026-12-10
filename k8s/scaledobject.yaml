@@ -6,7 +6,7 @@ spec:
   scaleTargetRef:
     name: rag-worker
   minReplicaCount: 0
-  maxReplicaCount: 4
+  maxReplicaCount: 6
   pollingInterval: 5
   cooldownPeriod: 60
   triggers:

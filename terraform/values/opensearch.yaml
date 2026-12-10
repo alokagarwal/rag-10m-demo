@@ -1,6 +1,6 @@
 singleNode: true
 replicas: 1
-opensearchJavaOpts: "-Xms1g -Xmx1g"
+opensearchJavaOpts: "-Xms2g -Xmx2g"   # room for ~50k articles (~200k chunks)
 
 persistence:
   enabled: false
@@ -27,4 +27,4 @@ extraEnvs:
 resources:
   requests:
     cpu: 500m
-    memory: 1500Mi
+    memory: 2500Mi

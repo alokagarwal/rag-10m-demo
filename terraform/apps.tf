@@ -1,7 +1,9 @@
 locals {
   repo_dir = abspath("${path.module}/..")
+  # Rebuild the worker image only when a file it actually runs changes
+  worker_files = ["worker.py", "chunking.py", "cache.py", "config.py"]
   app_hash = sha256(join("", concat(
-    [for f in sort(fileset("${local.repo_dir}/app", "*.py")) : filesha256("${local.repo_dir}/app/${f}")],
+    [for f in local.worker_files : filesha256("${local.repo_dir}/app/${f}")],
     [filesha256("${local.repo_dir}/Dockerfile")],
   )))
 }

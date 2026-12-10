@@ -3,8 +3,10 @@
 # host.docker.internal reaches it); in production this would be Bedrock or a GPU service.
 
 locals {
+  # Rebuild the API image only when a file it actually runs changes
+  api_files = ["api.py", "query.py", "cache.py", "citations.py", "config.py"]
   api_hash = sha256(join("", concat(
-    [for f in sort(fileset("${local.repo_dir}/app", "*.py")) : filesha256("${local.repo_dir}/app/${f}")],
+    [for f in local.api_files : filesha256("${local.repo_dir}/app/${f}")],
     [filesha256("${local.repo_dir}/Dockerfile.api")],
   )))
 }

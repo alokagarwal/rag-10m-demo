@@ -5,12 +5,12 @@ variable "cluster_name" {
 
 variable "worker_image" {
   type    = string
-  default = "rag-worker:dev"   # not "latest", so kind uses the loaded image
+  default = "rag-worker:dev" # not "latest", so kind uses the loaded image
 }
 
 variable "max_workers" {
   type    = number
-  default = 4
+  default = 6
 }
 
 variable "docs_per_worker" {
