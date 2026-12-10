@@ -10,6 +10,12 @@ WRITE_INDEX = os.getenv("WRITE_INDEX", INDEX_ALIAS)
 EMBED_MODEL = os.getenv("EMBED_MODEL", "BAAI/bge-small-en-v1.5")
 EMBED_DIM = 384
 RERANK_MODEL = os.getenv("RERANK_MODEL", "BAAI/bge-reranker-base")
+# The cross-encoder is the heaviest CPU step: it reads every (question, chunk) pair in full.
+# Wikipedia chunks are long, so score fewer candidates and cut each pair at 256 tokens.
+RERANK_POOL = int(os.getenv("RERANK_POOL", "20"))
+RERANK_MAX_LENGTH = int(os.getenv("RERANK_MAX_LENGTH", "256"))
+# Leave CPU for Ollama, Docker and the Mac itself: torch takes every core by default.
+TORCH_THREADS = int(os.getenv("TORCH_THREADS", "4"))
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
 LLM_MODEL = os.getenv("LLM_MODEL", "llama3.2")

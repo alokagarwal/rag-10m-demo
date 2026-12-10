@@ -14,7 +14,8 @@ from langchain_ollama import ChatOllama
 from langgraph.graph import StateGraph, START, END
 
 from config import (OPENSEARCH_URL, INDEX_ALIAS, EMBED_MODEL, EMBED_DIM,
-                    RERANK_MODEL, OLLAMA_URL, LLM_MODEL)
+                    RERANK_MODEL, OLLAMA_URL, LLM_MODEL,
+                    RERANK_POOL, RERANK_MAX_LENGTH, TORCH_THREADS)
 from cache import lookup, store, ensure_index
 from citations import extract_citations
 
@@ -30,7 +31,9 @@ embeddings = HuggingFaceEmbeddings(model_name=EMBED_MODEL,
 
 @functools.cache
 def get_reranker():                      # loaded on first use: a cache hit never needs it
-    return CrossEncoder(RERANK_MODEL)    # same model as query.py
+    import torch
+    torch.set_num_threads(TORCH_THREADS)  # leave CPU for Ollama and Docker
+    return CrossEncoder(RERANK_MODEL, max_length=RERANK_MAX_LENGTH)    # same settings as query.py
 
 
 llm = ChatOllama(model=LLM_MODEL, base_url=OLLAMA_URL, temperature=0)
@@ -139,7 +142,7 @@ def retrieve(state: RAGState):
     return {"docs": docs}
 
 
-POOL, TOP_N = 50, 5
+POOL, TOP_N = RERANK_POOL, 5
 
 
 def rerank(state: RAGState):

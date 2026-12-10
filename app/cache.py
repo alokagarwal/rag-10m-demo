@@ -50,8 +50,9 @@ def exact_lookup(question, groups):
     return None
 
 
-def semantic_lookup(vector, groups):
-    """OpenSearch k-NN over earlier questions from the same groups. Returns (result, cosine, question)."""
+def semantic_lookup(vector, groups, info=None):
+    """OpenSearch k-NN over earlier questions from the same groups. Returns (result, cosine, question).
+    If `info` is a dict, the closest earlier question and its cosine go in it, hit or miss (for the trace)."""
     body = {
         "size": 1,
         "_source": ["question", "result"],
@@ -67,6 +68,8 @@ def semantic_lookup(vector, groups):
     hits = search.search(index=CACHE_INDEX, body=body)["hits"]["hits"]
     if hits:
         cosine = 2 * hits[0]["_score"] - 1      # lucene cosinesimil score = (1 + cos) / 2
+        if info is not None:
+            info.update(closest=hits[0]["_source"]["question"], cosine=cosine, threshold=SIMILARITY)
         if cosine >= SIMILARITY:
             r.incr("cache:semantic_hit")
             src = hits[0]["_source"]
