@@ -14,6 +14,9 @@ RERANK_MODEL = os.getenv("RERANK_MODEL", "BAAI/bge-reranker-base")
 # Wikipedia chunks are long, so score fewer candidates and cut each pair at 256 tokens.
 RERANK_POOL = int(os.getenv("RERANK_POOL", "20"))
 RERANK_MAX_LENGTH = int(os.getenv("RERANK_MAX_LENGTH", "256"))
+# How many reranked chunks go to the LLM. Each Wikipedia chunk is ~500 tokens, and a laptop CPU
+# reads the prompt at roughly 20 tokens/s, so 3 chunks instead of 5 saves ~40 s per answer.
+TOP_N = int(os.getenv("TOP_N", "3"))
 # Leave CPU for Ollama, Docker and the Mac itself: torch takes every core by default.
 TORCH_THREADS = int(os.getenv("TORCH_THREADS", "4"))
 

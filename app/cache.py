@@ -4,7 +4,7 @@ from opensearchpy import OpenSearch
 from config import OPENSEARCH_URL, REDIS_URL
 
 CACHE_INDEX = "answer-cache"
-PROMPT_VERSION = "v1"     # bump when the prompt changes: old entries stop matching
+PROMPT_VERSION = "v2"     # bump when the prompt changes: old entries stop matching
 SIMILARITY = 0.95          # cosine threshold; tune on labelled question pairs
 TTL_SECONDS = 86_400
 

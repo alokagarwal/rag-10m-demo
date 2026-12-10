@@ -15,7 +15,7 @@ from langgraph.graph import StateGraph, START, END
 
 from config import (OPENSEARCH_URL, INDEX_ALIAS, EMBED_MODEL, EMBED_DIM,
                     RERANK_MODEL, OLLAMA_URL, LLM_MODEL,
-                    RERANK_POOL, RERANK_MAX_LENGTH, TORCH_THREADS)
+                    RERANK_POOL, RERANK_MAX_LENGTH, TORCH_THREADS, TOP_N)
 from cache import lookup, store, ensure_index
 from citations import extract_citations
 
@@ -98,7 +98,9 @@ answer_chain = (
          "Answer the question using ONLY the documents provided. "
          "After each fact, cite the document number in brackets, like [1]. "
          "If the answer is not in the documents, reply exactly: {not_found}"),
-        ("human", "Documents:\n{context}\n\nQuestion: {question}"),
+        ("human", "Documents:\n{context}\n\nQuestion: {question}\n"
+                  "If you answer, use one or two sentences and put the document number "
+                  "in brackets after each fact, like [1]."),
     ])
     | llm | StrOutputParser()
 )
@@ -142,7 +144,7 @@ def retrieve(state: RAGState):
     return {"docs": docs}
 
 
-POOL, TOP_N = RERANK_POOL, 5
+POOL = RERANK_POOL
 
 
 def rerank(state: RAGState):

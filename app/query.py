@@ -3,7 +3,7 @@ import redis, requests
 from opensearchpy import OpenSearch
 from config import (OPENSEARCH_URL, REDIS_URL, INDEX_ALIAS, EMBED_MODEL, EMBED_DIM,
                     RERANK_MODEL, OLLAMA_URL, LLM_MODEL,
-                    RERANK_POOL, RERANK_MAX_LENGTH, TORCH_THREADS)
+                    RERANK_POOL, RERANK_MAX_LENGTH, TORCH_THREADS, TOP_N)
 from cache import exact_lookup, semantic_lookup, store, ensure_index
 from citations import extract_citations
 
@@ -125,7 +125,7 @@ def reciprocal_rank_fusion(*result_lists, k=60):
 
 
 # Step 4: cross-encoder rerank of the top fused candidates
-def rerank(query, candidates, pool=RERANK_POOL, top_n=5):
+def rerank(query, candidates, pool=RERANK_POOL, top_n=TOP_N):
     pool_items = candidates[:pool]
     if not pool_items:
         return []
@@ -149,6 +149,7 @@ Documents:
 {context}
 
 Question: {question}
+If you answer, use one or two sentences and put the document number in brackets after each fact, like [1].
 Answer:"""
     return llm(prompt, stats=stats)
 
