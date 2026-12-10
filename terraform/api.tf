@@ -7,7 +7,7 @@ locals {
   api_files = ["api.py", "query.py", "cache.py", "citations.py", "config.py"]
   api_hash = sha256(join("", concat(
     [for f in local.api_files : filesha256("${local.repo_dir}/app/${f}")],
-    [filesha256("${local.repo_dir}/Dockerfile.api")],
+    [filesha256("${local.repo_dir}/Dockerfile")],
   )))
 }
 
@@ -21,8 +21,9 @@ resource "null_resource" "api_image" {
     working_dir = local.repo_dir
     command     = <<-EOT
       set -e
-      docker build -f Dockerfile.api -t ${var.api_image} .
-      for node in $(kind get nodes --name ${var.cluster_name}); do
+      docker build --target api -t ${var.api_image} .
+      # pods only run on the worker node (control-plane is tainted), so skip it
+      for node in $(kind get nodes --name ${var.cluster_name} | grep -v control-plane); do
         echo "loading ${var.api_image} into $node"
         docker save ${var.api_image} | docker exec -i "$node" ctr --namespace=k8s.io images import -
       done

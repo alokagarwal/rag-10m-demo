@@ -67,8 +67,9 @@ resource "null_resource" "worker_image" {
     # "failed to detect containerd snapshotter" when the kind CLI is older than the node image
     command     = <<-EOT
       set -e
-      docker build -t ${var.worker_image} .
-      for node in $(kind get nodes --name ${var.cluster_name}); do
+      docker build --target worker -t ${var.worker_image} .
+      # pods only run on the worker node (control-plane is tainted), so skip it
+      for node in $(kind get nodes --name ${var.cluster_name} | grep -v control-plane); do
         echo "loading ${var.worker_image} into $node"
         docker save ${var.worker_image} | docker exec -i "$node" ctr --namespace=k8s.io images import -
       done

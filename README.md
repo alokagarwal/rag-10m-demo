@@ -6,7 +6,7 @@ Code for the TechWithAlok series on designing RAG at scale.
 - Videos 2–4 (build it, ask it, trust it) run this repo; each episode is tagged (`ep-02`, `ep-03`, …).
 
 The production design from the video, running on a laptop for free: Terraform brings up a kind cluster with
-OpenSearch, Redis and KEDA; ingestion workers scale from 0 to 4 on queue length; the query path does
+OpenSearch, Redis and KEDA; ingestion workers scale from 0 to 6 on queue length; the query path does
 permission-filtered hybrid search, RRF, reranking, cited answers and a semantic cache; an LLM judge runs the evals.
 Everything runs locally — no cloud account, no API keys.
 
@@ -16,8 +16,8 @@ terraform/      kind cluster + OpenSearch + KEDA + Redis + worker image + worker
 k8s/            the same Redis / worker / scaler as plain manifests, if you'd rather kubectl apply
 data/docs/      two fictional documents: everyone/ (staff handbook) and hr/ (salary review)
 evals/          golden test set
-Dockerfile      the ingestion worker image
-Dockerfile.api  the query API image (FastAPI, both models built in)
+Dockerfile      both images: --target worker (ingestion) and --target api (query API, both models built in);
+                packages and models download once into Docker's build cache and are reused on rebuilds
 Makefile        every step, in order: run `make help`
 ```
 
@@ -34,7 +34,7 @@ brew install kind kubectl terraform ollama uv python@3.11
 ```
 
 - Docker Desktop running, with **at least 8 GB of memory** (Settings › Resources). With 8 GB, run
-  `make up` with `TF_VAR_max_workers=2`; 12 GB+ handles the default 4 workers.
+  `make up` with `TF_VAR_max_workers=2`; 12 GB+ handles the default 6 workers.
 - Ports **9200** and **6379** free on your Mac (stop any local Redis: `brew services stop redis`).
 - Start Ollama (open the app, or `ollama serve`). On an Intel Mac it runs on the CPU, so each answer takes
   20–60 s; `LLM_MODEL=llama3.2:1b` in front of any command is quicker.
@@ -54,7 +54,7 @@ The first query downloads the embedding and reranker models from Hugging Face (a
 
 | Video | Command | What you'll see |
 | --- | --- | --- |
-| Build it | `make watch` in one terminal, `make wiki` in another | Workers scale 0 → 4 as 10,000 articles queue, then back to 0 |
+| Build it | `make watch` in one terminal, `make wiki` in another | Workers scale 0 → 6 as the articles queue, then back to 0 |
 | Build it | edit `data/docs/everyone/staff-handbook.md`, then `make ingest` | Only the changed document is re-indexed; the other is skipped |
 | Ask it | `make ask U=alok` then `make ask U=hana` | Same pay-rise question: Alok gets “couldn’t find”, Hana gets 3.5% with a citation |
 | Ask it | `make graph U=hana Q="How many days of annual leave do I get?"` | Each LangGraph node printed as it runs |
@@ -65,6 +65,25 @@ The first query downloads the embedding and reranker models from Hugging Face (a
 
 Flags for `app/query.py`: `--hyde` (search with a pretend answer), `--no-cache`, `--shadow` (cache hit still calls the
 LLM and logs both answers for review).
+
+### Keep your data between runs
+
+Embedding thousands of Wikipedia articles on a laptop CPU takes a while, and `make down` deletes the index. Save it
+once and load it back into any fresh cluster in a minute or two, with nothing re-embedded:
+
+```bash
+make backup                    # chunks + vectors + document hashes -> backups/ (kept out of git)
+make down && make up           # a brand-new cluster
+make restore                   # instead of make index + make wiki
+make wiki N=100 SKIP=2000      # queue only 100 new articles on top: a quick KEDA scale-up
+```
+
+### Embed lots of articles on a free GPU
+
+`notebooks/embed_wikipedia.ipynb` runs on Kaggle or Colab (free T4 GPU). It embeds N Wikipedia articles exactly as the
+workers would and writes `docs.jsonl.gz` + `doc_hashes.json`. Put them in `backups/` and run `make restore`; then
+`make wiki N=100 SKIP=<N>` adds only new articles. 50,000 articles is roughly 200,000 chunks: OpenSearch gets a 2 GB
+heap for that, so give Docker Desktop 12 GB.
 
 ### The query API and question page
 
@@ -101,12 +120,20 @@ make down
   `kubectl --kubeconfig terraform/kubeconfig get pods`. If the pod is running but the port isn't, the chart may have
   ignored the NodePort: `kubectl --kubeconfig terraform/kubeconfig port-forward svc/opensearch-cluster-master 9200:9200`.
 - **Workers in `CrashLoopBackOff` or `OOMKilled`** — give Docker Desktop more memory, or `TF_VAR_max_workers=2 make up`.
-- **Worker image changes not picked up** — `make up` rebuilds and reloads it whenever `app/*.py` or the `Dockerfile`
-  changes.
+- **Worker image changes not picked up** — `make up` rebuilds and reloads it whenever the app files it runs or the
+  `Dockerfile` change.
+- **Image builds download torch and the models again** — they're kept in Docker's build cache, which
+  `docker builder prune` or Docker Desktop's *Clean / Purge data* empties. The next build fills it again, once.
 - **`make ask` says it couldn't find something that is there** — the reranker cut-off `min_score` (0.1) may be too
   strict for your data; lower it in `app/query.py`.
 - **Dead letters** — documents that failed to parse sit in the `ingest:dead` list: `make status` shows the count.
 
+- **"Failed to load MLX dynamic library" from Ollama** — a harmless warning on Intel Macs (MLX is for Apple
+  Silicon); Ollama falls back to its standard engine on the CPU.
+- **`ollama serve` says "address already in use"** — the Ollama app is already serving on port 11434; nothing to do.
+- **"failed to detect containerd snapshotter" while loading the worker image** — happens with `kind load` when the
+  kind CLI is older than the node image. This repo imports images with `docker save | ctr import` instead, so
+  you shouldn't see it; if you do, pull the latest `terraform/apps.tf` (and `brew upgrade kind` does no harm).
 - **`make setup` fails with "pyarrow requires NumPy 2.0" on an Intel Mac** — you have an old
   `requirements-intel-mac.txt`; pull the latest and run `make setup` again.
 - **zsh: "unknown file attribute" when pasting commands with `#` comments** — paste without the comments, or run
